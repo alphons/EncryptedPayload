@@ -6,7 +6,7 @@ class Program(string inputFile, string passwordPrompt, string outputFile)
 {
 	static void Main(string[] args)
 	{
-		Program program = new("input.txt", "Voer wachtwoord in: ", "encrypted.payload");
+		Program program = new("input.txt", "Enter password: ", "encrypted.payload");
 		program.CreateCompressedEncryptedPayload();
 	}
 
@@ -17,11 +17,11 @@ class Program(string inputFile, string passwordPrompt, string outputFile)
 		if (string.IsNullOrEmpty(password)) return;
 
 		byte[]? inputData = File.ReadAllBytes(inputFile);
-		string fileName = Path.GetFileName(inputFile); // Haal alleen bestandsnaam + extensie
+		string fileName = Path.GetFileName(inputFile); // only store FileName and extension
 		byte[]? fileNameBytes = Encoding.UTF8.GetBytes(fileName);
 		byte[]? fileNameLength = BitConverter.GetBytes(fileNameBytes.Length);
 
-		// Comprimeer
+		// Compress
 		using MemoryStream? compressedStream = new();
 		using (GZipStream? gzip = new(compressedStream, CompressionMode.Compress))
 		{
@@ -29,7 +29,7 @@ class Program(string inputFile, string passwordPrompt, string outputFile)
 		}
 		byte[]? compressedData = compressedStream.ToArray();
 
-		// Versleutel
+		// Encrypt
 		byte[]? salt = new byte[16];
 		RandomNumberGenerator.Fill(salt);
 
@@ -42,8 +42,8 @@ class Program(string inputFile, string passwordPrompt, string outputFile)
 		aes.IV = iv;
 
 		using MemoryStream? ms = new();
-		ms.Write(fileNameLength, 0, fileNameLength.Length); // Lengte van bestandsnaam
-		ms.Write(fileNameBytes, 0, fileNameBytes.Length);  // Bestandsnaam
+		ms.Write(fileNameLength, 0, fileNameLength.Length); // FileName Length
+		ms.Write(fileNameBytes, 0, fileNameBytes.Length);  // FileName itself
 		ms.Write(salt, 0, salt.Length);                    // Salt
 
 		using (CryptoStream? cs = new(ms, aes.CreateEncryptor(), CryptoStreamMode.Write))
@@ -53,6 +53,6 @@ class Program(string inputFile, string passwordPrompt, string outputFile)
 		}
 
 		File.WriteAllBytes(outputFile, ms.ToArray());
-		Console.WriteLine($"Compressed en encrypted payload opgeslagen in: {outputFile}");
+		Console.WriteLine($"Compressed and encrypted payload saved to: {outputFile}");
 	}
 }

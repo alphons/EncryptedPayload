@@ -7,7 +7,7 @@ class Program(string passwordPrompt, string embeddedResourceName)
 {
 	static void Main(string[] args)
 	{
-		Program program = new("Voer wachtwoord in: ", "encrypted.payload");
+		Program program = new("Enter password: ", "encrypted.payload");
 		program.ExtractCompressedEncryptedPayload();
 	}
 
@@ -28,7 +28,7 @@ class Program(string passwordPrompt, string embeddedResourceName)
 			return;
 		}
 
-		// Lees bestandsnaam lengte en bestandsnaam
+		// Read FileName
 		byte[]? fileNameLengthBytes = new byte[4];
 		resourceStream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
 		int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
@@ -36,7 +36,7 @@ class Program(string passwordPrompt, string embeddedResourceName)
 		resourceStream.Read(fileNameBytes, 0, fileNameLength);
 		string? fileName = Encoding.UTF8.GetString(fileNameBytes);
 
-		// Lees salt en versleutelde data
+		// Read salt and encrypted data
 		byte[]? salt = new byte[16];
 		resourceStream.Read(salt, 0, salt.Length);
 
@@ -51,6 +51,7 @@ class Program(string passwordPrompt, string embeddedResourceName)
 		aes.Key = key;
 		aes.IV = iv;
 
+		// Decrypt
 		using MemoryStream? decryptedStream = new();
 		using (CryptoStream? cs = new(decryptedStream, aes.CreateDecryptor(), CryptoStreamMode.Write))
 		{
@@ -58,7 +59,7 @@ class Program(string passwordPrompt, string embeddedResourceName)
 			cs.FlushFinalBlock();
 		}
 
-		// Decomprimeer
+		// Decompress
 		byte[]? compressedData = decryptedStream.ToArray();
 		using MemoryStream? compressedStream = new(compressedData);
 		using MemoryStream? decompressedStream = new();
@@ -69,9 +70,9 @@ class Program(string passwordPrompt, string embeddedResourceName)
 
 		byte[]? decompressed = decompressedStream.ToArray();
 
-		string? outputPath = fileName; // Gebruik originele bestandsnaam
+		string? outputPath = fileName; // Usee original filename
 		File.WriteAllBytes(outputPath, decompressed);
 
-		Console.WriteLine($"Uitgepakt naar: {outputPath}");
+		Console.WriteLine($"Saved to: {outputPath}");
 	}
 }
